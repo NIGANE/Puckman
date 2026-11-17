@@ -1,29 +1,28 @@
 
-from src.screens.screen import Screen, Screens, Font, Colors
+from src.screens.screen import Screen, Screens, Font, Colors, Displays
 import pygame as py
 from src.button import Button
 
 
 class MenuScreen(Screen):
-    def __init__(self):
-        self.next_screen: Screens = None
+    def __init__(self, display: Displays = Displays.LARGE):
+        self.next_screen: Screens = Screens.NONE
         self.caption_text = "Menu"
         self.width, self.height = py.display.get_surface().get_size()
-        self.text_surface = Font.H1.value.render("Header", True, Colors.WHITE.value)
-        self.text_rect = self.text_surface.get_rect(center=(self.width // 2, 200))
+        self.text_surface = Font.H1.value.render(
+            "Header", True, Colors.WHITE.value)
+        self.text_rect = self.text_surface.get_rect(
+            center=(self.width // 2, 200))
+        self.quit = False
         self.start_btn = Button(
             (self.width // 2, (self.height // 2)),
-            "start".upper(),
-            300,
-            90
-        ) 
+            "start".upper()
+        )
         self.exit_btn = Button(
-            (self.width // 2, (self.height // 2) + 110),
-            "exit".upper(),
-            300,
-            90
-        )        
-    
+            (self.width // 2, (self.height // 2) + 80),
+            "exit".upper()
+        )
+
     def draw(self, screen):
         py.display.set_caption(self.caption_text)
 
@@ -31,13 +30,15 @@ class MenuScreen(Screen):
         screen.blit(self.text_surface, self.text_rect)
         self.start_btn.draw(screen)
         self.exit_btn.draw(screen)
-        # screen.fill((33, 33, 33))
 
-        # self.btn.draw(screen)
-        # self.btn.hover(py.mouse.get_pos())
+        self.exit_btn.hover(py.mouse.get_pos())
+        self.start_btn.hover(py.mouse.get_pos())
+
 
     def update(self):
         pass
 
     def event_handler(self, events):
-        pass
+        for event in events:
+            if self.exit_btn.clicked(event):
+                self.quit = True
