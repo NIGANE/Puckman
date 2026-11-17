@@ -2,7 +2,11 @@ import pygame as py
 from pathlib import Path
 from src.error import ConfigurationError
 from src.player import Player
-from src.gui.screens.menuScreen import MenuScreen
+from src.screens.menuScreen import MenuScreen
+from src.screens.screen import Screens
+from src.screens.gameoverScreen import GameOverScreen
+from src.screens.gameScreen import GameScreen
+from src.screens.leaderboardScreen import LeaderboardScreen
 
 
 class GUI:
@@ -11,38 +15,28 @@ class GUI:
         if (not assets_path.exists()):
             raise ConfigurationError("assets source not found")
         py.init()
-        self.screen = py.display.set_mode((500, 500))
-        py.display.set_icon(self.icon)
-        self.icon = py.image.load("assets/icon.png")
+        self.bg_image = py.image.load(assets_path / "main_background.jpg")
+        width, height = 900, 900
+        self.screen = py.display.set_mode((width, height))
+        self.bg = py.transform.scale(self.bg_image, (width, height))
+        self.icon = py.image.load(assets_path / icon)
         self.running = True
         clock = py.time.Clock()
-         
+        py.display.set_icon(self.icon)
+        current_screen = MenuScreen()
 
-        while running:
+        while self.running:
+            self.screen.blit(self.bg, (0, 0))
             events = py.event.get()
             
             for event in events:
                 if event.type == py.QUIT:
-                    running = False
+                    self.running = False
 
-            # 3. Delegate events, updates, and drawing to the CURRENT active screen
-            current_screen.handle_events(events)
+            current_screen.event_handler(events)
             current_screen.update()
-            current_screen.draw(screen)
+            current_screen.draw(self.screen)
 
-            # 4. Check if the active screen triggered a transition request
-            if current_screen.next_screen is not None:
-                target = current_screen.next_screen
-                
-            
-                # if target == "GAME":
-                #     current_screen = GameScreen()
-                # elif target == "LEADERBOARD":
-                #     current_screen = LeaderboardScreen()
-                # elif target == "GAME_OVER":
-                #     current_screen = GameOverScreen()
-                # elif target == "MENU":
-                #     current_screen = MenuScreen()
 
 
             py.display.update()

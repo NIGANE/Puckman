@@ -1,8 +1,8 @@
-from src.gui.gui import GUI
+from src.gui import GUI
 
 def main():
     print("Hello from pygame-lab!")
-    new_screen = GUI('icon.py')
+    new_screen = GUI('icon.png')
 
 
 if __name__ == "__main__":
