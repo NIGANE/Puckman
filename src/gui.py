@@ -10,28 +10,29 @@ from src.screens.leaderboardScreen import LeaderboardScreen
 
 
 class GUI:
-    def __init__(self, icon: str):
+    def __init__(self):
         assets_path: Path = Path("assets")
         if (not assets_path.exists()):
             raise ConfigurationError("assets source not found")
         py.init()
+
         displays = py.display.get_desktop_sizes()
         screen_width, screen_height = displays[0]
-
-        width = 1000 if screen_width <= 1600 else 1000
+        width = 1000 if screen_width <= 1600 else 1300
         height = 750 if screen_height <= 900 else 900
-        self.display = Displays.SMALL 
         self.screen = py.display.set_mode((width, height))
 
+        self.display = Displays.SMALL 
+
         
-        self.icon = py.image.load(assets_path / icon)
+        self.icon = py.image.load(assets_path / "icon.png")
         self.running = True
         clock = py.time.Clock()
-        py.display.set_icon(self.icon)
-        current_screen = MenuScreen(self.display)
+        current_screen = GameScreen(self.display)
 
         while self.running:
             events = py.event.get()
+            py.display.set_icon(self.icon)
 
             for event in events:
                 if event.type == py.QUIT:
@@ -40,6 +41,16 @@ class GUI:
             current_screen.draw(self.screen)
             current_screen.event_handler(events)
             current_screen.update()
+            if current_screen.next_screen is not None:
+                if current_screen.next_screen == Screens.MENUSCREEN:
+                    current_screen = MenuScreen(self.display)
+                elif current_screen.next_screen == Screens.GAMESCREEN:
+                    current_screen = GameScreen(self.display)
+                elif current_screen.next_screen == Screens.LEADERBOARDSCREEN:
+                    current_screen = LeaderboardScreen(self.display)
+                elif current_screen.next_screen == Screens.GAMEOVERSCREEN:
+                    current_screen = GameOverScreen(self.display)
+                current_screen.next_screen = None
             if (current_screen.quit):
                 break
 

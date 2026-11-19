@@ -1,6 +1,7 @@
 all:
+	@clear
 	@uv run python3 main.py
-	$(MAKE) clean
+	@$(MAKE) clean
 # 	clear
 
 clean:

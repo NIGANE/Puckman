@@ -10,7 +10,7 @@ class MenuScreen(Screen):
         self.caption_text = "Menu"
         self.width, self.height = py.display.get_surface().get_size()
         self.image = py.image.load("assets/pacman_heading.png")
-        self.heading = py.transform.scale(self.image, (self.width, (self.height // 2)))
+        self.heading = py.transform.scale(self.image, (self.width - 100, (self.height // 2)))
         self.heading_rect = self.heading.get_rect(center=(self.width // 2, (self.height // 2) - 170))
         self.quit = False
         self.start_btn = Button(
@@ -47,3 +47,9 @@ class MenuScreen(Screen):
         for event in events:
             if self.exit_btn.clicked(event):
                 self.quit = True
+            if self.start_btn.clicked(event):
+                print("start clicked")
+                self.next_screen = Screens.GAMESCREEN
+            if self.leaderboard_btn.clicked(event):
+                print("leaderboard clicked")
+                self.next_screen = Screens.LEADERBOARDSCREEN

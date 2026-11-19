@@ -39,7 +39,7 @@ class Font(Enum):
     H2 = py.font.SysFont(None, 27)
     H3 = py.font.SysFont(None, 25)
     H4 = py.font.SysFont(None, 22)
-    P = py.font.SysFont(None, 16)
+    P = py.font.SysFont("arial", 16)
 
 
 class Screen(ABC):
