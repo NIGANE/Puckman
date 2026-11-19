@@ -70,7 +70,7 @@ class Button:
         self.border_color = py.Color("#52649B")
         self.hover_border = py.Color("#38DDF8")
 
-        self.text_color = py.Color("#C7D2FE")
+        self.text_color = py.Color("#C8CAD1")
         self.hover_text = py.Color("#FFFFFF")
 
         self.fill_color = (15, 30, 85, 35)
@@ -114,6 +114,10 @@ class Button:
         self.current_text = self.text_color.lerp(
             self.hover_text,
             self.progress
+        )
+        self.label = self.font.render(
+            self.text, True, self.current_text
+
         )
 
     def draw(self, screen):

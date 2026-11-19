@@ -23,8 +23,7 @@ class GUI:
         self.display = Displays.SMALL 
         self.screen = py.display.set_mode((width, height))
 
-        self.bg_image = py.image.load(assets_path / "bg_home.jpg")
-        self.bg = py.transform.scale(self.bg_image, (width, height))
+        
         self.icon = py.image.load(assets_path / icon)
         self.running = True
         clock = py.time.Clock()
@@ -32,7 +31,6 @@ class GUI:
         current_screen = MenuScreen(self.display)
 
         while self.running:
-            self.screen.blit(self.bg, (0, 0))
             events = py.event.get()
 
             for event in events:
