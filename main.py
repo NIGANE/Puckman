@@ -1,5 +1,4 @@
 from src.gui import GUI
-from mazegenerator import MazeGenerator
 
 def main():
     print("Hello from pygame-lab!")

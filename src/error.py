@@ -1,3 +1,0 @@
-
-class ConfigurationError(BaseException):
-    pass

@@ -3,55 +3,6 @@ import pygame as py
 from src.screens.screen import Font
 
 
-# class Button:
-#     def __init__(self, coordinate: Tuple[int, int], text: str,
-#                  w: int = 0, h: int = 0):
-
-#         self.text = text
-#         self.w = w or 300
-#         self.h = h or 70
-
-#         self.rect = py.Rect(0, 0, self.w, self.h)
-#         self.rect.center = coordinate
-
-#         self.reg_color = Colors.GREY.value
-#         self.hover_color = Colors.WHITE.value
-#         self.current_color = self.reg_color
-
-#         self.label = Font.S2.value.render(
-#             text,
-#             True,
-#             self.current_color
-#             )
-#         self.label_rect = self.label.get_rect(center=self.rect.center)
-#         self.is_hovered = False
-
-#     def draw(self, screen):
-#         py.draw.rect(
-#             screen,
-#             self.current_color,
-#             self.rect,
-#             width=2,
-#             border_radius=8
-#         )
-#         screen.blit(self.label, self.label_rect)
-#         self.hover(py.mouse.get_pos())
-
-#     def update(self):
-#         self.current_color = (self.hover_color if self.is_hoveredee
-#                               else self.reg_color)
-
-#     def hover(self, mouse_pos):
-#         self.is_hovered = self.rect.collidepoint(mouse_pos)
-#         self.update()
-
-#     def clicked(self, e):
-#         if e.type == py.MOUSEBUTTONDOWN:
-#             if e.button == 1:  # 1 is left mouse button
-#                 if self.is_hovered:
-#                     return True
-
-
 class Button:
     def __init__(
         self,
@@ -71,7 +22,7 @@ class Button:
         self.hover_border = py.Color("#38DDF8")
 
         self.text_color = py.Color("#C8CAD1")
-        self.hover_text = py.Color("#FFFFFF")
+        self.hover_text = py.Color("#FADB2E")
 
         self.fill_color = (15, 30, 85, 35)
         self.hover_fill = (20, 100, 180, 100)
@@ -82,7 +33,7 @@ class Button:
         self.progress = 0.0
         self.is_hovered = False
 
-        self.font = Font.S2.value
+        self.font = Font.H1.value
         self.label = self.font.render(
             self.text, True, self.current_text
         )

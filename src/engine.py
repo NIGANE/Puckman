@@ -5,61 +5,115 @@ TOP = 1
 RIGHT = 2
 BOTTOM = 4
 LEFT = 8
+FORTY_TWO_TEMPLATE = [
+    [1, 0, 0, 0, 1, 1, 1],
+    [1, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 0, 1, 1, 1],
+    [0, 0, 1, 0, 1, 0, 0],
+    [0, 0, 1, 0, 1, 1, 1],
+]
 
 class Engine:
     def __init__(self):
         self.running = True
         self.level_maze = {
-            1: (15, 15),
-            2: (15, 15),
-            3: (20, 20)
+            1: (14, 14),
+            2: (17, 17),
+            3: (20, 20),
+            4: (22, 22),
         }
-        self.level = 1
+        self.level = 4
         self.maze = MazeGenerator(self.level_maze[self.level])
         self.maze._add_42_to_maze()
 
-     
-    # def draw_maze(
-    #     self,
-    #     surface: py.Surface,
-    #     cell_size: int = 32,
-    #     offset_x: int = 40,
-    #     offset_y: int = 40,
-    #     wall_color: str = "royalblue",
-    #     thickness: int = 2,
-    # ) -> None:
-    #     grid = self.maze.maze
-    #     width = self.maze._width
-    #     height = self.maze._height
+    def is_42_cell(self, x: int, y: int) -> bool:
+        """Return True if cell (x, y) belongs to the centered '42' pattern."""
+        grid = self.maze.maze
+        width = self.maze._width
+        height = self.maze._height
 
-    #     for y in range(height):
-    #         for x in range(width):
-    #             cell = grid[y][x]
+        if not (0 <= y < height and 0 <= x < width):
+            return False
 
-    #             x1 = offset_x + x * cell_size
-    #             y1 = offset_y + y * cell_size
-    #             x2 = x1 + cell_size
-    #             y2 = y1 + cell_size
+        tmpl_h = len(FORTY_TWO_TEMPLATE)
+        tmpl_w = len(FORTY_TWO_TEMPLATE[0])
+        if height < tmpl_h * 2 or width < tmpl_w * 2:
+            return False
 
-    #             if cell & TOP:
-    #                 py.draw.line(surface, wall_color, (x1, y1), (x2, y1), thickness)
-    #             if cell & RIGHT:
-    #                 py.draw.line(surface, wall_color, (x2, y1), (x2, y2), thickness)
-    #             if cell & BOTTOM:
-    #                 py.draw.line(surface, wall_color, (x1, y2), (x2, y2), thickness)
-    #             if cell & LEFT:
-    #                 py.draw.line(surface, wall_color, (x1, y1), (x1, y2), thickness)
+        posx = (width - tmpl_w) // 2
+        posy = (height - tmpl_h) // 2
+
+        tx = x - posx
+        ty = y - posy
+        if 0 <= ty < tmpl_h and 0 <= tx < tmpl_w:
+            return FORTY_TWO_TEMPLATE[ty][tx] == 1 and grid[y][x] == 15
+
+        return False
+    def _draw_wall_rect(
+        self,
+        surface: py.Surface,
+        x1: int,
+        y1: int,
+        x2: int,
+        y2: int,
+        color: str,
+        thickness: int,
+    ) -> None:
+        """Draw a thick wall centered cleanly along the segment (x1, y1) -> (x2, y2)."""
+        half = thickness // 2
+        if y1 == y2:
+            # Horizontal wall
+            left = min(x1, x2) - half
+            top = y1 - half
+            width = abs(x2 - x1) + thickness
+            py.draw.rect(surface, color, py.Rect(left, top, width, thickness))
+        elif x1 == x2:
+            # Vertical wall
+            left = x1 - half
+            top = min(y1, y2) - half
+            height = abs(y2 - y1) + thickness
+            py.draw.rect(surface, color, py.Rect(left, top, thickness, height))
+
+    def draw_42_cell(
+        self,
+        surface: py.Surface,
+        x: int,
+        y: int,
+        x1: int,
+        y1: int,
+        x2: int,
+        y2: int,
+        color: str = "gold",
+        thickness: int = 8,
+    ) -> None:
+        """Draw a single '42' cell filled and walled in one unified color."""
+        cell = self.maze.maze[y][x]
+
+        # Fill the interior of the '42' cell using the same color as its walls
+        cell_rect = py.Rect(x1, y1, x2 - x1, y2 - y1)
+        py.draw.rect(surface, color, cell_rect)
+
+        if cell & TOP:
+            self._draw_wall_rect(surface, x1, y1, x2, y1, color, thickness)
+        if cell & RIGHT:
+            self._draw_wall_rect(surface, x2, y1, x2, y2, color, thickness)
+        if cell & BOTTOM:
+            self._draw_wall_rect(surface, x1, y2, x2, y2, color, thickness)
+        if cell & LEFT:
+            self._draw_wall_rect(surface, x1, y1, x1, y2, color, thickness)
+
     def draw_maze(
         self,
         surface: py.Surface,
         cell_size: int | None = None,
-        min_cell_size: int = 24,
-        max_cell_size: int = 64,
+        min_cell_size: int = 32,
+        max_cell_size: int = 72,
         top_margin: int = 60,
         bottom_margin: int = 30,
         side_margin: int = 40,
         wall_color: str = "royalblue",
-        thickness: int = 4,
+        forty_two_color: str = "gold",
+        thickness: int = 8,
     ) -> None:
         grid = self.maze.maze
         width = self.maze._width
@@ -81,24 +135,40 @@ class Engine:
         offset_x = (surf_w - maze_w) // 2
         offset_y = top_margin + (avail_h - maze_h) // 2
 
+        forty_two_cells: list[tuple[int, int, int, int, int, int]] = []
+
+        # Pass 1: Draw all non-42 walls
         for y in range(height):
             for x in range(width):
-                cell = grid[y][x]
-
                 x1 = offset_x + x * cell_size
                 y1 = offset_y + y * cell_size
                 x2 = x1 + cell_size
                 y2 = y1 + cell_size
 
-                if cell & TOP:
-                    py.draw.line(surface, wall_color, (x1, y1), (x2, y1), thickness)
-                if cell & RIGHT:
-                    py.draw.line(surface, wall_color, (x2, y1), (x2, y2), thickness)
-                if cell & BOTTOM:
-                    py.draw.line(surface, wall_color, (x1, y2), (x2, y2), thickness)
-                if cell & LEFT:
-                    py.draw.line(surface, wall_color, (x1, y1), (x1, y2), thickness)
+                if self.is_42_cell(x, y):
+                    forty_two_cells.append((x, y, x1, y1, x2, y2))
+                    continue
 
+                cell = grid[y][x]
+                if (cell & TOP) and not self.is_42_cell(x, y - 1):
+                    self._draw_wall_rect(surface, x1, y1, x2, y1, wall_color, thickness)
+                if (cell & RIGHT) and not self.is_42_cell(x + 1, y):
+                    self._draw_wall_rect(surface, x2, y1, x2, y2, wall_color, thickness)
+                if (cell & BOTTOM) and not self.is_42_cell(x, y + 1):
+                    self._draw_wall_rect(surface, x1, y2, x2, y2, wall_color, thickness)
+                if (cell & LEFT) and not self.is_42_cell(x - 1, y):
+                    self._draw_wall_rect(surface, x1, y1, x1, y2, wall_color, thickness)
 
-
-        
+        # Pass 2: Draw '42' cells last so their right/bottom edges are never overwritten
+        for x, y, x1, y1, x2, y2 in forty_two_cells:
+            self.draw_42_cell(
+                surface,
+                x,
+                y,
+                x1,
+                y1,
+                x2,
+                y2,
+                color=forty_two_color,
+                thickness=thickness,
+            )

@@ -1,7 +1,4 @@
 import pygame as py
-from pathlib import Path
-from src.error import ConfigurationError
-from src.player import Player
 from src.screens.menuScreen import MenuScreen
 from src.screens.screen import Screens, Displays
 from src.screens.gameoverScreen import GameOverScreen
@@ -11,9 +8,6 @@ from src.screens.leaderboardScreen import LeaderboardScreen
 
 class GUI:
     def __init__(self):
-        assets_path: Path = Path("assets")
-        if (not assets_path.exists()):
-            raise ConfigurationError("assets source not found")
         py.init()
 
         displays = py.display.get_desktop_sizes()
@@ -25,10 +19,10 @@ class GUI:
         self.display = Displays.SMALL 
 
         
-        self.icon = py.image.load(assets_path / "icon.png")
+        self.icon = py.image.load("assets/icon.png")
         self.running = True
         clock = py.time.Clock()
-        current_screen = GameScreen(self.display)
+        current_screen = MenuScreen(self.display)
 
         while self.running:
             events = py.event.get()
