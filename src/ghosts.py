@@ -1,4 +1,4 @@
-from objects import Ghost
+from src.objects import Ghost
 
 
 class Blinky(Ghost):

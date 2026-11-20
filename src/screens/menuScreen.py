@@ -48,8 +48,6 @@ class MenuScreen(Screen):
             if self.exit_btn.clicked(event):
                 self.quit = True
             if self.start_btn.clicked(event):
-                print("start clicked")
                 self.next_screen = Screens.GAMESCREEN
             if self.leaderboard_btn.clicked(event):
-                print("leaderboard clicked")
                 self.next_screen = Screens.LEADERBOARDSCREEN

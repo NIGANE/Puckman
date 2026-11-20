@@ -1,6 +1,5 @@
 import pygame as py
-from mazegenerator import MazeGenerator
-
+from src.game import Game
 TOP = 1
 RIGHT = 2
 BOTTOM = 4
@@ -13,24 +12,17 @@ FORTY_TWO_TEMPLATE = [
     [0, 0, 1, 0, 1, 1, 1],
 ]
 
-class Engine:
-    def __init__(self):
-        self.running = True
-        self.level_maze = {
-            1: (14, 14),
-            2: (17, 17),
-            3: (20, 20),
-            4: (22, 22),
-        }
-        self.level = 4
-        self.maze = MazeGenerator(self.level_maze[self.level])
-        self.maze._add_42_to_maze()
+class Drawer:
+    def __init__(self, game: Game):
+        self.maze = game.maze
+        self.maze_width = game.size[0]
+        self.maze_height = game.size[1]
 
     def is_42_cell(self, x: int, y: int) -> bool:
         """Return True if cell (x, y) belongs to the centered '42' pattern."""
-        grid = self.maze.maze
-        width = self.maze._width
-        height = self.maze._height
+        grid = self.maze
+        width = self.maze_width
+        height = self.maze_height
 
         if not (0 <= y < height and 0 <= x < width):
             return False
@@ -87,7 +79,7 @@ class Engine:
         thickness: int = 8,
     ) -> None:
         """Draw a single '42' cell filled and walled in one unified color."""
-        cell = self.maze.maze[y][x]
+        cell = self.maze[y][x]
 
         # Fill the interior of the '42' cell using the same color as its walls
         cell_rect = py.Rect(x1, y1, x2 - x1, y2 - y1)
@@ -115,9 +107,9 @@ class Engine:
         forty_two_color: str = "gold",
         thickness: int = 8,
     ) -> None:
-        grid = self.maze.maze
-        width = self.maze._width
-        height = self.maze._height
+        grid = self.maze
+        width = self.maze_width
+        height = self.maze_height
         if width <= 0 or height <= 0:
             return
 
@@ -172,3 +164,5 @@ class Engine:
                 color=forty_two_color,
                 thickness=thickness,
             )
+        # Draw Pacman and ghosts
+        # Draw the pacgums

@@ -1,6 +1,6 @@
 all:
 	@clear
-	@uv run python3 main.py
+	@uv run python3 pac-man.py config.json
 	@$(MAKE) clean
 # 	clear
 

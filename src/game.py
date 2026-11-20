@@ -39,13 +39,18 @@ class Game(BaseModel):
     pacman_spawn: tuple[int, int] = (0, 0)
     pacman_acc: float = 0.0
     ghost_acc: float = 0.0
+    size: tuple[int, int] = (0, 0)
 
     def setup(self, file_path: str) -> None:
         self.config.file_path = file_path
         self.config.extract()
+
+        random.seed(self.config.seed)
+        self.load_level(0)
+        self.collect_valid_positions()
+        self.init_positions()
         self.state = GameState(lives=self.config.lives)
         self.status = "running"
-        self.load_level(0)
 
     def load_level(self, level_index: int) -> None:
         levels = self.config.data.get("level")
@@ -54,12 +59,12 @@ class Game(BaseModel):
             sys.exit(1)
         try:
             dat = levels[level_index]
-            size = (dat["width"], dat["height"])
+            self.size = (dat["width"], dat["height"])
         except (KeyError, TypeError):
             print(f"Invalid level definition: {level_index}", file=sys.stderr)
             sys.exit(1)
 
-        self.maze = MazeGenerator(seed=self.config.seed, size=size).maze
+        self.maze = MazeGenerator(seed=self.config.seed, size=self.size).maze
         if not self.maze:
             print(f"Level not found: {level_index}", file=sys.stderr)
             sys.exit(1)
