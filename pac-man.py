@@ -1,13 +1,12 @@
 import sys
-from src.game import Game
 from src.gui import GUI
+
 
 def main() -> None:
     if len(sys.argv) != 2:
         print("Usage: python main.py <config.json>", file=sys.stderr)
         sys.exit(1)
-    display = GUI()
-
+    display: GUI = GUI()
 
 
 if __name__ == "__main__":

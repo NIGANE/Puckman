@@ -1,55 +1,58 @@
 import pygame as py
 from src.screens.menuScreen import MenuScreen
-from src.screens.screen import Screens, Displays
+from src.screens.screen import Screens
 from src.screens.gameoverScreen import GameOverScreen
 from src.screens.gameScreen import GameScreen
 from src.screens.leaderboardScreen import LeaderboardScreen
+from src.screens.wonscreen import WonScreen
+from typing import Tuple, List
 
 
 class GUI:
-    def __init__(self):
+    def __init__(self) -> None:
         py.init()
 
-        displays = py.display.get_desktop_sizes()
+        displays: List[Tuple[int, int]] = py.display.get_desktop_sizes()
         screen_width, screen_height = displays[0]
-        width = 1000 if screen_width <= 1600 else 1300
-        height = 750 if screen_height <= 900 else 900
-        self.screen = py.display.set_mode((width, height))
+        width: int = 1000 if screen_width <= 1600 else 1300
+        height: int = 750 if screen_height <= 900 else 900
+        self.screen: py.Surface = py.display.set_mode((width, height))
 
-        self.display = Displays.SMALL 
-
-        
-        self.icon = py.image.load("assets/icon.png")
-        self.running = True
-        clock = py.time.Clock()
-        current_screen = MenuScreen(self.display)
+        self.icon: py.Surface = py.image.load("assets/icon.png")
+        self.running: bool = True
+        current_screen: (
+            MenuScreen | GameOverScreen | LeaderboardScreen
+            | GameScreen | WonScreen) = GameScreen()
+        clock: py.time.Clock = py.time.Clock()
+        py.display.set_icon(self.icon)
 
         while self.running:
-            events = py.event.get()
-            py.display.set_icon(self.icon)
+            events: List[py.event.EventType] = py.event.get()
+            dt: float = min(clock.tick(60) / 1000.0, 0.05)
 
             for event in events:
                 if event.type == py.QUIT:
                     self.running = False
-
-            current_screen.draw(self.screen)
             current_screen.event_handler(events)
-            current_screen.update()
-            if current_screen.next_screen is not None:
+            current_screen.update(dt, self.screen)
+            current_screen.draw(self.screen)
+
+            if current_screen.next_screen is not Screens.NONE:
                 if current_screen.next_screen == Screens.MENUSCREEN:
-                    current_screen = MenuScreen(self.display)
+                    current_screen = MenuScreen()
                 elif current_screen.next_screen == Screens.GAMESCREEN:
-                    current_screen = GameScreen(self.display)
+                    current_screen = GameScreen()
                 elif current_screen.next_screen == Screens.LEADERBOARDSCREEN:
-                    current_screen = LeaderboardScreen(self.display)
+                    current_screen = LeaderboardScreen()
                 elif current_screen.next_screen == Screens.GAMEOVERSCREEN:
-                    current_screen = GameOverScreen(self.display)
-                current_screen.next_screen = None
+                    current_screen = GameOverScreen()
+                elif current_screen.next_screen == Screens.WONSCREEN:
+                    current_screen = WonScreen()
+                current_screen.next_screen = Screens.NONE
             if (current_screen.quit):
                 break
 
             py.display.update()
-            clock.tick(60)
 
         py.quit()
 

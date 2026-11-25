@@ -1,5 +1,10 @@
 import pygame as py
-from src.game import Game
+from src.game import Game, Direction
+from typing import Tuple, List
+from src.objects import Ghost
+from src.ghosts import Blinky, Inky, Clyde, Pinky
+
+
 TOP = 1
 RIGHT = 2
 BOTTOM = 4
@@ -12,11 +17,26 @@ FORTY_TWO_TEMPLATE = [
     [0, 0, 1, 0, 1, 1, 1],
 ]
 
+
 class Drawer:
     def __init__(self, game: Game):
+        self.game = game
         self.maze = game.maze
         self.maze_width = game.size[0]
         self.maze_height = game.size[1]
+        self.blinky_img = py.image.load("assets/blinky.png")
+        self.pinky_img = py.image.load("assets/pinky.png")
+        self.inky_img = py.image.load("assets/inky.png")
+        self.clyde_img = py.image.load("assets/clyde.png")
+        self.pacman_img = py.image.load('assets/pacman_icon.png')
+        self.pacman = self.get_pacman_image(self.pacman_img)
+
+    def update(self, game: Game, surface: py.Surface):
+        self.game = game
+        self.maze = game.maze
+        self.maze_width = game.size[0]
+        self.maze_height = game.size[1]
+        self.draw_maze(surface)
 
     def is_42_cell(self, x: int, y: int) -> bool:
         """Return True if cell (x, y) belongs to the centered '42' pattern."""
@@ -41,6 +61,7 @@ class Drawer:
             return FORTY_TWO_TEMPLATE[ty][tx] == 1 and grid[y][x] == 15
 
         return False
+
     def _draw_wall_rect(
         self,
         surface: py.Surface,
@@ -51,7 +72,10 @@ class Drawer:
         color: str,
         thickness: int,
     ) -> None:
-        """Draw a thick wall centered cleanly along the segment (x1, y1) -> (x2, y2)."""
+        """
+            Draw a thick wall
+            centered cleanly along the segment (x1, y1) -> (x2, y2).
+        """
         half = thickness // 2
         if y1 == y2:
             # Horizontal wall
@@ -93,6 +117,9 @@ class Drawer:
             self._draw_wall_rect(surface, x1, y2, x2, y2, color, thickness)
         if cell & LEFT:
             self._draw_wall_rect(surface, x1, y1, x1, y2, color, thickness)
+
+    def get_pacgums_pos(self, ll: list):
+        return [(gum.x, gum.y) for gum in ll if gum.eaten is False]
 
     def draw_maze(
         self,
@@ -143,15 +170,18 @@ class Drawer:
 
                 cell = grid[y][x]
                 if (cell & TOP) and not self.is_42_cell(x, y - 1):
-                    self._draw_wall_rect(surface, x1, y1, x2, y1, wall_color, thickness)
+                    self._draw_wall_rect(surface, x1, y1, x2, y1, wall_color,
+                                         thickness)
                 if (cell & RIGHT) and not self.is_42_cell(x + 1, y):
-                    self._draw_wall_rect(surface, x2, y1, x2, y2, wall_color, thickness)
+                    self._draw_wall_rect(surface, x2, y1, x2, y2, wall_color,
+                                         thickness)
                 if (cell & BOTTOM) and not self.is_42_cell(x, y + 1):
-                    self._draw_wall_rect(surface, x1, y2, x2, y2, wall_color, thickness)
+                    self._draw_wall_rect(surface, x1, y2, x2, y2, wall_color,
+                                         thickness)
                 if (cell & LEFT) and not self.is_42_cell(x - 1, y):
-                    self._draw_wall_rect(surface, x1, y1, x1, y2, wall_color, thickness)
+                    self._draw_wall_rect(surface, x1, y1, x1, y2, wall_color,
+                                         thickness)
 
-        # Pass 2: Draw '42' cells last so their right/bottom edges are never overwritten
         for x, y, x1, y1, x2, y2 in forty_two_cells:
             self.draw_42_cell(
                 surface,
@@ -164,5 +194,90 @@ class Drawer:
                 color=forty_two_color,
                 thickness=thickness,
             )
+
+        pacgums = self.get_pacgums_pos(self.game.state.pacgums)
+        for x, y in pacgums:
+            gumx = offset_x + x * cell_size + cell_size // 2
+            gumy = offset_y + y * cell_size + cell_size // 2
+            py.draw.circle(surface, 'white', (gumx, gumy), 3)
+        superpacgums = self.get_pacgums_pos(self.game.state.super_pacgums)
+        for x, y in superpacgums:
+            gumx = offset_x + x * cell_size + cell_size // 2
+            gumy = offset_y + y * cell_size + cell_size // 2
+            py.draw.circle(surface, 'white', (gumx, gumy), 6)
+            superpacgums = self.get_pacgums_pos(self.game.state.super_pacgums)
         # Draw Pacman and ghosts
+        ghosts: List[Tuple[Ghost, py.Surface]] = self.get_ghosts_image()
+        for gh in ghosts:
+            rect = gh[1].get_rect()
+            x = offset_x + gh[0].x * cell_size + cell_size // 2
+            y = offset_y + gh[0].y * cell_size + cell_size // 2
+            rect.center = (x, y)
+            surface.blit(gh[1], rect)
+
         # Draw the pacgums
+        pac_x, pac_y = ((self.game.state.pacman.x, self.game.state.pacman.y)
+                        if self.game.state.pacman
+                        else (0, 0))
+        cx = offset_x + pac_x * cell_size + cell_size // 2
+        cy = offset_y + pac_y * cell_size + cell_size // 2
+        icon, rect = self.update_direction()
+        rect.center = (cx, cy)
+        surface.blit(icon, rect)
+
+    def get_pacman_image(self, img):
+        sx = 40
+        sy = 40
+        if 20 > self.game.size[0] >= 15:
+            sx = 30
+        elif self.game.size[0] >= 20:
+            sx = 20
+        if 20 > self.game.size[1] >= 15:
+            sy = 30
+        elif self.game.size[1] >= 20:
+            sy = 20
+        return py.transform.scale(img, (sx, sy))
+
+    def get_ghosts_image(self):
+        ghosts = self.game.state.ghosts
+        res = []
+        img = None
+        sx = 40
+        sy = 40
+        if 20 > self.game.size[0] >= 15:
+            sx = 30
+        elif self.game.size[0] >= 20:
+            sx = 20
+        if 20 > self.game.size[1] >= 15:
+            sy = 30
+        elif self.game.size[1] >= 20:
+            sy = 20
+        for gh in ghosts:
+            if gh.state == 'dead':
+                continue
+            if isinstance(gh, Blinky):
+                img = py.transform.scale(self.blinky_img, (sx, sy))
+            if isinstance(gh, Clyde):
+                img = py.transform.scale(self.clyde_img, (sx, sy))
+            if isinstance(gh, Inky):
+                img = py.transform.scale(self.inky_img, (sx, sy))
+            if isinstance(gh, Pinky):
+                img = py.transform.scale(self.pinky_img, (sx, sy))
+            res.append((gh, img))
+            img = None
+        return res
+
+    def update_direction(self):
+        angle = 0
+        if (self.game.next_direction is Direction.NORTH):
+            angle = 90
+        if (self.game.next_direction is Direction.SOUTH):
+            angle = -90
+        if (self.game.next_direction is Direction.EAST):
+            angle = 0
+        if (self.game.next_direction is Direction.WEST):
+            angle = 180
+        self.pacman = self.pacman = self.get_pacman_image(self.pacman_img)
+        rotated_img = py.transform.rotate(self.pacman, angle=angle)
+        new_rect = rotated_img.get_rect()
+        return rotated_img, new_rect
