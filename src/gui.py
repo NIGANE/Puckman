@@ -22,7 +22,7 @@ class GUI:
         self.running: bool = True
         current_screen: (
             MenuScreen | GameOverScreen | LeaderboardScreen
-            | GameScreen | WonScreen) = GameScreen()
+            | GameScreen | WonScreen) = MenuScreen()
         clock: py.time.Clock = py.time.Clock()
         py.display.set_icon(self.icon)
 

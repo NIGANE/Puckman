@@ -50,7 +50,17 @@ class Game(BaseModel):
     size: tuple[int, int] = (0, 0)
     level_completed: bool = False
 
-    def setup(self, file_path: str) -> None:
+    @classmethod
+    def _getconfig(cls, file_path: str | None):
+        if file_path is None:
+            raise ValueError("Config file not found")
+        config = Config(file_path=file_path)
+        config.extract()
+        return config.highscore_file
+
+    def setup(self, file_path: str | None) -> None:
+        if file_path is None:
+            raise ValueError("Config file not found")
         self.config.file_path = file_path
         self.config.extract()
 
@@ -68,6 +78,11 @@ class Game(BaseModel):
             self.size = (dat["width"], dat["height"])
         except (KeyError, TypeError):
             print(f"Invalid level definition: {level_index}", file=sys.stderr)
+            sys.exit(1)
+
+        if self.size[0] >= 27 or self.size[1] >= 27:
+            print(f"Invalid width or height for lvl {level_index}, 27 max",
+                  file=sys.stderr)
             sys.exit(1)
 
         self.maze = MazeGenerator(seed=self.config.seed, size=self.size).maze
@@ -175,6 +190,8 @@ class Game(BaseModel):
         pacman = self.state.pacman
         if pacman is None:
             return
+        pacman.prev_x = pacman.x
+        pacman.prev_y = pacman.y
         for direction in (self.next_direction, self.direction):
             if direction and self.can_move(pacman.x, pacman.y, direction):
                 self.direction = direction
@@ -183,6 +200,23 @@ class Game(BaseModel):
                 pacman.y += dy
                 pacman.direction = (dx, dy)
                 return
+
+    def update_visuals(self) -> None:
+        t = self.pacman_acc / PACMAN_STEP
+        if self.state.pacman is None:
+            return
+        self.state.pacman.visual_x = (self.state.pacman.prev_x + (
+            self.state.pacman.x - self.state.pacman.prev_x) * t)
+        self.state.pacman.visual_y = (self.state.pacman.prev_y + (
+            self.state.pacman.y - self.state.pacman.prev_y) * t)
+
+    def update_ghost_visuals(self) -> None:
+        for ghost in self.state.ghosts:
+            if ghost.visual_x is None or ghost.visual_y is None:
+                continue
+            t = self.ghost_acc / GHOST_STEP
+            ghost.visual_x = ghost.prev_x + (ghost.x - ghost.prev_x) * t
+            ghost.visual_y = ghost.prev_y + (ghost.y - ghost.prev_y) * t
 
     def update_ghosts(self) -> None:
         blinky = next((g for g in self.state.ghosts if isinstance(g, Blinky)),
@@ -303,6 +337,8 @@ class Game(BaseModel):
             self.check_ghost_collisions()
             print("loop2")
 
+        self.update_visuals()
+        self.update_ghost_visuals()
         if self.status != "running":
             return
         if self.check_game_over():

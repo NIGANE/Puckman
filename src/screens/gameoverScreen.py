@@ -15,7 +15,7 @@ class GameOverScreen(Screen):
             "assets/game_over_bg.jpeg").convert()
         self.background: py.Surface = py.transform.scale(
             game_over_img, (self.width, self.height))
-        self.results: GameResults = GameResults(1, 1)
+        self.results: GameResults = GameResults._getinstance()
         self.quit: bool = False
         py.display.set_caption(self.caption_text)
 

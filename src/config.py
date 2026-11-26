@@ -17,6 +17,7 @@ class Config(BaseModel):
     point_per_gum: int = 0
     point_per_sgum: int = 0
     point_per_ghost: int = 0
+    highscore_file: str = 'highscores.json'
 
     @staticmethod
     def reject_duplicate_params(
@@ -93,7 +94,7 @@ class GameResults():
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def __init__(self, score, level, file='highscores.json'):
+    def __init__(self, score: int, level: int, file: str = 'highscores.json'):
         self.score = score
         self.level = level
         self.file = file

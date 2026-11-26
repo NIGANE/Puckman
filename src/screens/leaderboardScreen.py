@@ -1,8 +1,13 @@
 from src.screens.screen import Screen, Screens, Font
 import pygame as py
+from typing import List, Dict
+from src.game import Game
+import sys
+import json
 
 
 class LeaderboardScreen(Screen):
+
     def __init__(self) -> None:
         self.next_screen: Screens = Screens.NONE
         self.width: int
@@ -10,13 +15,40 @@ class LeaderboardScreen(Screen):
         self.width, self.height = py.display.get_window_size()
         self.caption_text: str = "Leaderboard Screen"
         img: py.Surface = py.image.load('assets/leaderboard_bg.jpeg')
-        img_rect = py.transform.scale(img, (self.width, self.height))
+        self.bg = py.transform.scale(img, (self.width, self.height))
         self.quit = False
+        self.leaderboard: List[Dict[str, str | int]] = []
+        self.upload()
+
+    def upload(self) -> None:
+        config: str = Game._getconfig(sys.argv[1] if len(sys.argv) >= 2
+                                      else None)
+        data: list = []
+        try:
+            with open(config, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except Exception as e:
+            raise ValueError(e)
+        data = data[:10]
+        data.sort(key=lambda e: e.get('score'), reverse=True)
+        self.leaderboard = data
 
     def draw(self, screen):
         py.display.set_caption(self.caption_text)
-        screen.fill((0, 0, 0))
-        screen.blit(self.heading, (50, 50))
+        screen.blit(self.bg, (0, 0))
+        for i, ele in enumerate(self.leaderboard):
+            screen.blit(*self.format_record(ele, i))
+
+    def format_record(self, ele: Dict[str, str | int], i: int):
+        text = Font.CUSTOM(size=20).render(
+            f"{i + 1}.{str(ele.get('name', None))} pts: {ele.get('score')}",
+            False,
+            'white'
+        )
+        text_rect = text.get_rect()
+        text_rect.center = (self.width // 2,
+                            ((self.height // 2) - 100) + i * 50)
+        return text, text_rect
 
     def update(self, dt: float, surface: py.Surface):
         pass

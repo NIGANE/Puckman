@@ -12,8 +12,8 @@
     "seed": 42,
     "level": [
         {
-            "width": 30,
-            "height": 30
+            "width": 15,
+            "height": 15
         },
         {
             "width": 17,

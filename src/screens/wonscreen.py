@@ -28,7 +28,7 @@ class WonScreen(Screen):
         )
         self.box_color: py.Color = py.Color("#373A3DFF")
         self.input_text: str = ''
-        self.results: GameResults = GameResults(1, 1)
+        self.results: GameResults = GameResults._getinstance()
 
         self.quit: bool = False
 
@@ -66,7 +66,7 @@ class WonScreen(Screen):
                                         else '')
 
     def valid_name(self, s: str):
-        if s in ' _-':
+        if s in ' ':
             return True
         if not s.isalnum():
             return False

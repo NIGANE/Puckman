@@ -13,7 +13,7 @@ class GameScreen(Screen):
         self.next_screen: Screens = Screens.NONE
         self.quit: bool = False
         self.game: Game = Game()
-        self.game.setup(sys.argv[1] if len(sys.argv) > 1 else "config.json")
+        self.game.setup(sys.argv[1] if len(sys.argv) > 1 else None)
         self.w: int
         self.h: int
         self.w, self.h = py.display.get_window_size()
