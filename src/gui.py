@@ -1,6 +1,6 @@
 import pygame as py
 from src.screens.menuScreen import MenuScreen
-from src.screens.screen import Screens
+from src.screens.screen import Screens, Font
 from src.screens.gameoverScreen import GameOverScreen
 from src.screens.gameScreen import GameScreen
 from src.screens.leaderboardScreen import LeaderboardScreen
@@ -25,6 +25,14 @@ class GUI:
             | GameScreen | WonScreen) = MenuScreen()
         clock: py.time.Clock = py.time.Clock()
         py.display.set_icon(self.icon)
+        quit_message: py.Surface = Font.CUSTOM(size=15).render(
+            "[Q]: quit",
+            True,
+            'yellow'
+        )
+        quit_message_rect: py.Rect = quit_message.get_rect(
+            center=(width - 100, height - 20))
+        self.quit: bool = False
 
         while self.running:
             events: List[py.event.EventType] = py.event.get()
@@ -33,6 +41,9 @@ class GUI:
             for event in events:
                 if event.type == py.QUIT:
                     self.running = False
+                if event.type == py.KEYDOWN:
+                    if event.key == py.K_q:
+                        self.quit = True
             current_screen.event_handler(events)
             current_screen.update(dt, self.screen)
             current_screen.draw(self.screen)
@@ -49,12 +60,11 @@ class GUI:
                 elif current_screen.next_screen == Screens.WONSCREEN:
                     current_screen = WonScreen()
                 current_screen.next_screen = Screens.NONE
-            if (current_screen.quit):
+
+            self.screen.blit(quit_message, quit_message_rect)
+            if (current_screen.quit or self.quit):
                 break
 
             py.display.update()
 
         py.quit()
-
-    def quite(self, e):
-        return e.type == py.QUIT

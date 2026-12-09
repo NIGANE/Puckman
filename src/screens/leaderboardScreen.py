@@ -4,6 +4,7 @@ from typing import List, Dict
 from src.game import Game
 import sys
 import json
+from src.error import Error
 
 
 class LeaderboardScreen(Screen):
@@ -18,6 +19,14 @@ class LeaderboardScreen(Screen):
         self.bg = py.transform.scale(img, (self.width, self.height))
         self.quit = False
         self.leaderboard: List[Dict[str, str | int]] = []
+        self.file_not_found: bool = True
+        self.message_event = Font.CUSTOM(size=15).render(
+            f"Press {"space".upper()} to return to the menu",
+            True,
+            "yellow"
+        )
+        self.message_rect = self.message_event.get_rect(
+            center=(self.width // 2, 200))
         self.upload()
 
     def upload(self) -> None:
@@ -27,8 +36,12 @@ class LeaderboardScreen(Screen):
         try:
             with open(config, 'r', encoding='utf-8') as f:
                 data = json.load(f)
+        except FileNotFoundError:
+            return
         except Exception as e:
-            raise ValueError(e)
+            raise Error(e)
+        else:
+            self.file_not_found = False
         data = data[:10]
         data.sort(key=lambda e: e.get('score'), reverse=True)
         self.leaderboard = data
@@ -36,12 +49,22 @@ class LeaderboardScreen(Screen):
     def draw(self, screen):
         py.display.set_caption(self.caption_text)
         screen.blit(self.bg, (0, 0))
-        for i, ele in enumerate(self.leaderboard):
-            screen.blit(*self.format_record(ele, i))
+        if not self.file_not_found:
+            for i, ele in enumerate(self.leaderboard):
+                screen.blit(*self.format_record(ele, i))
+        else:
+            text: py.Surface = Font.CUSTOM(size=20).render(
+                    "- empty -".upper(), True, 'white'
+                )
+            rect = text.get_rect(center=(self.width//2, self.height // 2))
+            screen.blit(
+                text, rect
+            )
+        screen.blit(self.message_event, self.message_rect)
 
     def format_record(self, ele: Dict[str, str | int], i: int):
         text = Font.CUSTOM(size=20).render(
-            f"{i + 1}.{str(ele.get('name', None))} pts: {ele.get('score')}",
+            f"{i + 1}.{str(ele.get('name', None))} - {ele.get('score')} pts",
             False,
             'white'
         )
@@ -54,4 +77,7 @@ class LeaderboardScreen(Screen):
         pass
 
     def event_handler(self, events):
-        pass
+        for e in events:
+            if e.type == py.KEYDOWN:
+                if e.key == py.K_SPACE:
+                    self.next_screen = Screens.MENUSCREEN

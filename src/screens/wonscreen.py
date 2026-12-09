@@ -7,6 +7,7 @@ from json import JSONDecodeError
 from typing import List, Dict
 import sys
 from typing import Tuple
+from src.error import Error
 
 
 class WonScreen(Screen):
@@ -19,17 +20,16 @@ class WonScreen(Screen):
         game_over_img = py.image.load("assets/won_bg.jpeg").convert()
         self.background: py.Surface = py.transform.scale(
             game_over_img, (self.width, self.height))
-        box_width = 500
-        box_height = 60
+        box_width = 610
+        box_height = 80
         self.text_box_rect: py.Rect = py.Rect(
             (self.width // 2) - (box_width // 2),
-            (self.height // 2) - (box_height // 2) - 100,
+            (self.height // 2) - (box_height // 2) - 90,
             box_width, box_height
         )
         self.box_color: py.Color = py.Color("#373A3DFF")
         self.input_text: str = ''
         self.results: GameResults = GameResults._getinstance()
-
         self.quit: bool = False
 
     def draw(self, screen: py.Surface) -> None:
@@ -38,9 +38,9 @@ class WonScreen(Screen):
         py.draw.rect(
             screen, self.box_color, self.text_box_rect, border_radius=6)
 
-        text_surface = Font.CUSTOM(None, size=60).render(
+        text_surface: py.Surface = Font.CUSTOM(size=60).render(
             self.input_text, True, 'white')
-        text_rect = text_surface.get_rect()
+        text_rect: py.Rect = text_surface.get_rect()
         text_rect.center = self.text_box_rect.center
         screen.blit(text_surface, text_rect)
         screen.blit(*self.get_message())
@@ -55,10 +55,10 @@ class WonScreen(Screen):
                 if e.key == py.K_RETURN:
                     if len(self.input_text) != 0:
                         self.save_record()
-                        self.next_screen = Screens.MENUSCREEN
+                        self.next_screen = Screens.LEADERBOARDSCREEN
                 if e.key == py.K_BACKSPACE:
                     self.input_text = self.input_text[:-1]
-                elif len(self.input_text) >= 30:
+                elif len(self.input_text) >= 10:
                     continue
                 else:
                     self.input_text += (e.unicode
@@ -74,9 +74,9 @@ class WonScreen(Screen):
 
     def get_message(self) -> Tuple[py.Surface, py.Rect]:
         text: py.Surface = Font.CUSTOM(size=20).render(
-            "enter your name and press enter to save sore".upper(),
+            "enter your name and press enter to save score".upper(),
             True,
-            'yellow'
+            'white'
         )
         text_rect: py.Rect = text.get_rect(
             center=(self.width // 2,
@@ -99,6 +99,7 @@ class WonScreen(Screen):
 
     def save_record(self) -> None:
         file: Path = Path(self.results.file)
+        self.input_text = self.input_text.strip()
         if not file.exists():
             self.write(file)
         else:
@@ -113,15 +114,16 @@ class WonScreen(Screen):
                     "score": self.results.score,
                     'level': self.results.level
                 })
-                json.dump(data, fd, indent=4)
+                json.dump(data[:10], fd, indent=4)
         except Exception as e:
-            print(e)
-            sys.exit(1)
+            raise Error(e)
 
     def append(self, f: Path) -> None:
         try:
             with open(f.__str__(), 'r', encoding='utf-8') as fd:
                 data: List[Dict[str, str | int]] = json.load(fd)
+            data.sort(key=lambda e: e['score'], reverse=True)
+            data = data[:9]
             with open(f.__str__(), 'w', encoding='utf-8') as fd:
                 data.append({
                     "name": self.input_text,

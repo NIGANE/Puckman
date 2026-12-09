@@ -1,7 +1,7 @@
 from src.screens.screen import Screen, Screens, Font
 from src.drawer import Drawer
 import pygame as py
-from src.game import Game
+from src.game import Game, Cheats
 import sys
 from src.game import Direction
 from src.config import GameResults
@@ -20,30 +20,31 @@ class GameScreen(Screen):
         self.caption_text: str = "Game Screen"
         self.drawer: Drawer = Drawer(self.game)
         py.display.set_caption(self.caption_text)
+        self.timer: float = 0
 
     def get_score(self) -> py.Surface:
-        return (Font.H2.value.render(
+        return (Font.CUSTOM(size=15).render(
             f"SCORE :  {self.game.state.score}",
             True,
             'yellow'
         ))
 
     def get_timer(self) -> py.Surface:
-        return (Font.H2.value.render(
+        return (Font.CUSTOM(size=15).render(
             f"TIMER :  {int(self.game.time_left)}",
             True,
             'yellow'
         ))
 
     def get_level(self) -> py.Surface:
-        return (Font.H2.value.render(
+        return (Font.CUSTOM(size=15).render(
             f"LEVEL  :  {self.game.level_index + 1}",
             True,
             'yellow'
         ))
 
     def get_lives(self) -> py.Surface:
-        return (Font.H2.value.render(
+        return (Font.CUSTOM(size=15).render(
             f"LIVES  :  {self.game.state.lives}",
             True,
             'yellow'
@@ -63,8 +64,14 @@ class GameScreen(Screen):
 
     def update(self, dt: float, surface: py.Surface) -> None:
         self.game.update(dt)
+        if self.timer >= 0.12:
+            self.timer = 0
+            self.drawer.togle = not self.drawer.togle
+        else:
+            self.timer += dt
         if self.game.level_completed is True:
             self.drawer.update(self.game, surface)
+            self.game.level_completed = False
             self.game.level_completed = False
         if (self.game.status == "game_over"):
             self.next_screen = Screens.GAMEOVERSCREEN
@@ -74,8 +81,11 @@ class GameScreen(Screen):
             GameResults(
                 self.game.state.score,
                 self.game.level_index + 1,
-                self.game.config.file_path
+                self.game.config.highscore_file
                 )
+
+    def toggle_cheat(self, cheat: Cheats) -> None:
+        self.game.cheats[cheat] = not self.game.cheats[cheat]
 
     def event_handler(self, events) -> None:
         for e in events:
@@ -88,3 +98,11 @@ class GameScreen(Screen):
                     self.game.set_direction(Direction.NORTH)
                 elif e.key == py.K_DOWN:
                     self.game.set_direction(Direction.SOUTH)
+                elif e.key == py.K_n:
+                    self.toggle_cheat(Cheats.SKIP_LEVEL)
+                elif e.key == py.K_i:
+                    self.toggle_cheat(Cheats.INVINCIBLE)
+                elif e.key == py.K_f:
+                    self.toggle_cheat(Cheats.FREEZE_GHOSTS)
+                elif e.key == py.K_b:
+                    self.toggle_cheat(Cheats.BACK_SKIP)

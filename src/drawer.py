@@ -1,7 +1,7 @@
 import pygame as py
 from src.game import Game, Direction
 from typing import Tuple, List
-from src.objects import Ghost
+from src.objects import Ghost, PacGum
 from src.ghosts import Blinky, Inky, Clyde, Pinky
 
 
@@ -19,7 +19,7 @@ FORTY_TWO_TEMPLATE = [
 
 
 class Drawer:
-    def __init__(self, game: Game):
+    def __init__(self, game: Game) -> None:
         self.game = game
         self.maze = game.maze
         self.maze_width = game.size[0]
@@ -28,10 +28,15 @@ class Drawer:
         self.pinky_img = py.image.load("assets/pinky.png")
         self.inky_img = py.image.load("assets/inky.png")
         self.clyde_img = py.image.load("assets/clyde.png")
-        self.pacman_img = py.image.load('assets/pacman_icon.png')
-        self.pacman = self.get_pacman_image(self.pacman_img)
+        self.pacman_open_mouth = py.image.load('assets/pacman_open_mouth.png')
+        self.pacman_close_mouth = py.image.load('assets/pacman_closed_mouth.png')
+        self.feared_img = py.image.load("assets/feared_ghost.png")
+        self.togle: int = 1
+        self.timer: float = 0
+        self.pacman: py.Surface = self.get_pacman_image(
+            (self.pacman_open_mouth, self.pacman_close_mouth))
 
-    def update(self, game: Game, surface: py.Surface):
+    def update(self, game: Game, surface: py.Surface) -> None:
         self.game = game
         self.maze = game.maze
         self.maze_width = game.size[0]
@@ -118,7 +123,7 @@ class Drawer:
         if cell & LEFT:
             self._draw_wall_rect(surface, x1, y1, x1, y2, color, thickness)
 
-    def get_pacgums_pos(self, ll: list):
+    def get_pacgums_pos(self, ll: List[PacGum]) -> List[Tuple[int, int]]:
         return [(gum.x, gum.y) for gum in ll if gum.eaten is False]
 
     def draw_maze(
@@ -228,7 +233,8 @@ class Drawer:
         rect.center = (cx, cy)
         surface.blit(icon, rect)
 
-    def get_pacman_image(self, img):
+    def get_pacman_image(self, pacman: Tuple[py.Surface, py.Surface]
+                         ) -> py.Surface:
         sx = 40
         sy = 40
         if 20 > self.game.size[0] > 15:
@@ -239,10 +245,11 @@ class Drawer:
             sy = 30
         elif self.game.size[1] >= 20:
             sy = 20
+        img = pacman[self.togle]
         return py.transform.scale(img, (sx, sy))
 
-    def get_ghosts_image(self):
-        ghosts = self.game.state.ghosts
+    def get_ghosts_image(self) -> List[Tuple[Ghost, py.Surface]]:
+        ghosts: List[Ghost] = self.game.state.ghosts
         res = []
         img = None
         sx = 40
@@ -266,11 +273,13 @@ class Drawer:
                 img = py.transform.scale(self.inky_img, (sx, sy))
             if isinstance(gh, Pinky):
                 img = py.transform.scale(self.pinky_img, (sx, sy))
+            if gh.edible:
+                img = py.transform.scale(self.feared_img, (sx, sy))
             res.append((gh, img))
             img = None
         return res
 
-    def update_direction(self):
+    def update_direction(self) -> Tuple[py.Surface, py.Rect]:
         angle = 0
         if (self.game.next_direction is Direction.NORTH):
             angle = 90
@@ -280,7 +289,11 @@ class Drawer:
             angle = 0
         if (self.game.next_direction is Direction.WEST):
             angle = 180
-        self.pacman = self.pacman = self.get_pacman_image(self.pacman_img)
-        rotated_img = py.transform.rotate(self.pacman, angle=angle)
+        self.pacman = self.get_pacman_image(
+            (self.pacman_open_mouth, self.pacman_close_mouth))
+        if angle == 180:
+            rotated_img = py.transform.flip(self.pacman, True, False)
+        else:
+            rotated_img = py.transform.rotate(self.pacman, angle=angle)
         new_rect = rotated_img.get_rect()
         return rotated_img, new_rect
