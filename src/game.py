@@ -7,18 +7,20 @@ from mazegenerator import MazeGenerator
 from src.objects import Ghost, PacGum, Pacman, SuperPacGum
 from src.ghosts import Blinky, Clyde, Inky, Pinky
 from enum import Enum
+from typing import List, Tuple, Dict
 
 FULL_WALL = 15
-PACMAN_STEP = 0.3
+PACMAN_STEP = 0.2
 GHOST_STEP = 0.6
 FRIGHTENED_TIME = 8.0
 
-DIRECTIONS: dict[str, tuple[int, int, int, int]] = {
+DIRECTIONS: Dict[str, Tuple[int, int, int, int]] = {
     "north": (0, -1, 1, 4),
     "east": (1, 0, 2, 8),
     "south": (0, 1, 4, 1),
     "west": (-1, 0, 8, 2),
 }
+RED = "\033[91m"
 
 
 class Cheats(Enum):
@@ -41,9 +43,9 @@ class Game(BaseModel):
 
     state: GameState = Field(default_factory=GameState)
     config: Config = Field(default_factory=Config)
-    valid_positions: list[tuple[int, int]] = Field(default_factory=list)
-    valid_set: set[tuple[int, int]] = Field(default_factory=set)
-    maze: list[list[int]] = Field(default_factory=list)
+    valid_positions: List[Tuple[int, int]] = Field(default_factory=list)
+    valid_set: set[Tuple[int, int]] = Field(default_factory=set)
+    maze: List[List[int]] = Field(default_factory=list)
     rng: random.Random = Field(default_factory=random.Random)
 
     level_index: int = 0
@@ -57,9 +59,10 @@ class Game(BaseModel):
     size: tuple[int, int] = (0, 0)
     level_completed: bool = False
     cheats: dict[Cheats, bool] = Field(default_factory=dict)
+    cheats_enabled: bool = False
 
     @classmethod
-    def _getconfig(cls, file_path: str | None):
+    def _getconfig(cls, file_path: str | None) -> str:
         if file_path is None:
             raise ValueError("Config file not found")
         config = Config(file_path=file_path)
@@ -71,6 +74,7 @@ class Game(BaseModel):
             raise ValueError("Config file not found")
         self.config.file_path = file_path
         self.config.extract()
+        self.cheats_enabled = self.config.data.get("cheats", False)
 
         random.seed(self.config.seed)
         self.cheats = {cheat: False for cheat in Cheats}
@@ -80,23 +84,25 @@ class Game(BaseModel):
     def load_level(self, level_index: int) -> None:
         levels = self.config.data.get("level")
         if not isinstance(levels, list) or not 0 <= level_index < len(levels):
-            print(f"Level not found: {level_index}", file=sys.stderr)
+            print(f"{RED}Level not found: {level_index}", file=sys.stderr)
             sys.exit(1)
         try:
             dat = levels[level_index]
             self.size = (dat["width"], dat["height"])
         except (KeyError, TypeError):
-            print(f"Invalid level definition: {level_index}", file=sys.stderr)
+            print(f"{RED}Invalid level definition: {level_index}",
+                  file=sys.stderr)
             sys.exit(1)
 
         if self.size[0] >= 27 or self.size[1] >= 27:
-            print(f"Invalid width or height for lvl {level_index}, 27 max",
+            print(f"{RED}Invalid width or height", end="")
+            print(f"for lvl {level_index}, 27 max",
                   file=sys.stderr)
             sys.exit(1)
 
         self.maze = MazeGenerator(seed=self.config.seed, size=self.size).maze
         if not self.maze:
-            print(f"Level not found: {level_index}", file=sys.stderr)
+            print(f"{RED}Level not found: {level_index}", file=sys.stderr)
             sys.exit(1)
 
         self.level_index = level_index
@@ -152,13 +158,14 @@ class Game(BaseModel):
         self.state.pacman = Pacman(x=spawn[0], y=spawn[1], state="alive")
 
         if not all(corner in self.valid_set for corner in corners):
-            print("Invalid corner positions", file=sys.stderr)
+            print(f"{RED}Invalid corner positions", file=sys.stderr)
             sys.exit(1)
 
         for ghost_cls, (cx, cy) in zip((Blinky, Clyde, Inky, Pinky), corners):
             self.state.ghosts.append(ghost_cls(
                 x=cx, start_x=cx, y=cy, start_y=cy, state="alive",
-                score=self.config.point_per_ghost, pacman=self.state.pacman, visual_x=cx, visual_y=cy
+                score=self.config.point_per_ghost, pacman=self.state.pacman,
+                visual_x=cx, visual_y=cy
             ))
             self.state.super_pacgums.append(SuperPacGum(
                 x=cx, y=cy, eaten=False, score=self.config.point_per_sgum,
@@ -232,7 +239,7 @@ class Game(BaseModel):
                       None)
         for ghost in self.state.ghosts:
             if ghost.edible:
-                ghost.wander(self.maze, self.rng)
+                ghost.run(self.maze)
             else:
                 ghost.chase(self.maze, blinky)
 
@@ -269,7 +276,8 @@ class Game(BaseModel):
             if ghost.edible:
                 self.eat_ghost(ghost)
             else:
-                self.lose_life()
+                if not self.cheats[Cheats.INVINCIBLE]:
+                    self.lose_life()
                 return
 
     def frighten_ghosts(self) -> None:
@@ -315,7 +323,6 @@ class Game(BaseModel):
         return (all(g.eaten for g in self.state.pacgums)
                 and all(g.eaten for g in self.state.super_pacgums))
 
-
     def previous_level(self) -> None:
         if self.level_index > 0:
             self.load_level(self.level_index - 1)
@@ -348,16 +355,14 @@ class Game(BaseModel):
             self.pacman_acc -= PACMAN_STEP
             self.update_pacman()
             self.check_gums_collisions()
-            if not self.cheats[Cheats.INVINCIBLE]:
-                self.check_ghost_collisions()
+            self.check_ghost_collisions()
 
         self.ghost_acc += delta_time
         while self.ghost_acc >= GHOST_STEP and self.status == "running":
             self.ghost_acc -= GHOST_STEP
             if not self.cheats[Cheats.FREEZE_GHOSTS]:
                 self.update_ghosts()
-            if not self.cheats[Cheats.INVINCIBLE]:
-                self.check_ghost_collisions()
+            self.check_ghost_collisions()
 
         self.update_visuals()
         if not self.cheats[Cheats.FREEZE_GHOSTS]:

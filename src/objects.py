@@ -1,4 +1,3 @@
-import random
 from collections import deque
 from pydantic import BaseModel
 
@@ -48,11 +47,7 @@ class PacGum(BaseModel):
 
 
 class SuperPacGum(PacGum):
-    x: int
-    y: int
-    score: int = 0
-    eaten: bool
-
+    pass
 
 class Ghost(BaseModel):
     x: int
@@ -71,6 +66,8 @@ class Ghost(BaseModel):
     def respawn(self) -> None:
         self.x = self.start_x
         self.y = self.start_y
+        self.visual_x = float(self.start_x)
+        self.visual_y = float(self.start_y)
         self.state = "alive"
         self.edible = False
 
@@ -111,7 +108,9 @@ class Ghost(BaseModel):
             if (x, y) == goal:
                 current = goal
                 while parents[current] != start:
-                    current = parents[current]
+                    parent = parents[current]
+                    assert parent is not None
+                    current = parent
                 return current
             for neighbor in open_neighbors(x, y, maze):
                 if neighbor in parents:
@@ -129,10 +128,13 @@ class Ghost(BaseModel):
             self.prev_y = self.y
             self.x, self.y = step
 
-    def wander(self, maze: list[list[int]], rng: random.Random) -> None:
+    def run(self, maze: list[list[int]]) -> None:
         """Used while the ghost is edible."""
         options = open_neighbors(self.x, self.y, maze)
         if options:
             self.prev_x = self.x
             self.prev_y = self.y
-            self.x, self.y = rng.choice(options)
+            farthest = max(options, key=lambda pos:
+                           (pos[0] - self.pacman.x) ** 2 +
+                           (pos[1] - self.pacman.y) ** 2)
+            self.x, self.y = farthest
